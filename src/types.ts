@@ -250,6 +250,58 @@ export interface Lead {
     responsavelNome: string;
     agenciaNome: string;
   }[];
+  // Aprovação da Diretoria (Comercial / Crédito)
+  aprovacaoDiretoria?: {
+    numeroAprovacao?: string; // DIR-APV-YYYY-XXXXX
+    status: 'pendente' | 'aprovado' | 'aprovado_com_condicao' | 'contraproposta' | 'reprovado';
+    tipoDecisao?: 'aprovado_integral' | 'aprovado_condicional' | 'contraproposta' | 'reprovado';
+    dataSolicitacao: string;
+    dataResposta?: string;
+    respondidoPorId?: string;
+    respondidoPorNome?: string;
+    respondidoPorCargo?: string;
+    solicitanteId?: string;
+    solicitanteNome?: string;
+    solicitadoPorNome?: string;
+    solicitanteCargo?: string;
+    solicitanteEquipe?: string;
+    solicitadoPorEquipe?: string;
+    parecer?: string;
+    parecerDiretoria?: string;
+    condicoes?: string;
+    condicoesAprovacao?: string;
+    contraproposta?: string;
+    contrapropostaDetalhes?: {
+      novoValorFinal?: number;
+      novoDesconto?: number;
+      novaEntradaMinima?: number;
+      novasParcelasQtd?: number;
+      observacoes?: string;
+    };
+    justificativa?: string;
+    valorTabela?: number;
+    valorFinalProposta?: number;
+    descontoConcedido?: number;
+    descontoRequisitado?: number;
+    descontoPercentual?: number;
+    unidadeIdentificacao?: string;
+    requestId?: string;
+    podeFecharVenda?: boolean;
+  };
+  historicoAprovacoesDiretoria?: Array<{
+    id: string;
+    numeroAprovacao?: string;
+    data: string;
+    dataDecisao?: string;
+    dataSolicitacao?: string;
+    status: 'pendente' | 'aprovado' | 'aprovado_com_condicao' | 'contraproposta' | 'reprovado';
+    parecer: string;
+    condicoes?: string;
+    valorAprovado?: number;
+    responsavelNome: string;
+    responsavelCargo?: string;
+    solicitanteNome?: string;
+  }>;
   // Caixa de Leads & Fifty
   naCaixaDeLeads?: boolean;
   motivoCaixaDeLeads?: string;
@@ -365,12 +417,30 @@ export interface ProposalApprovalRequest {
   rendaFamiliar: number;
   justificativa: string;
   emailsNotificados: string[];
-  status: 'pendente' | 'aprovado' | 'reprovado';
+  status: 'pendente' | 'aprovado' | 'aprovado_com_condicao' | 'contraproposta' | 'reprovado';
+  numeroAprovacao?: string; // DIR-APV-YYYY-XXXXX
+  tipoDecisao?: 'aprovado_integral' | 'aprovado_condicional' | 'contraproposta' | 'reprovado';
+  condicoesAprovacao?: string;
+  contrapropostaDetalhes?: {
+    novoValorFinal?: number;
+    novoDesconto?: number;
+    novaEntradaMinima?: number;
+    novasParcelasQtd?: number;
+    observacoes?: string;
+  };
   dataSolicitacao: string;
   dataResposta?: string;
   respondidoPorId?: string;
   respondidoPorNome?: string;
+  respondidoPorCargo?: string;
+  solicitanteId?: string;
+  solicitanteNome?: string;
+  solicitanteCargo?: string;
+  solicitanteEquipe?: string;
+  solicitanteCreci?: string;
   parecerDiretoria?: string;
+  visualizadoPeloSolicitante?: boolean;
+  dataVisualizacao?: string;
 }
 
 export interface SimulationResult {

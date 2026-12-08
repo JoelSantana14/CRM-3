@@ -2,7 +2,7 @@
 <html lang="pt-BR">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
     <title>OTS Master CRM</title>
     <meta name="description" content="Sistema integrado de gestão de plantões imobiliários, CRM com funil Kanban, simulador CEF e tabela de vendas de 877 unidades, controle de escalas, roleta e comissões." />
     <meta name="keywords" content="CRM imobiliário, loteamento jardim vivência, gestão de plantão, vendas de lotes, corretores" />
@@ -12,6 +12,42 @@
     <link rel="apple-touch-icon" href="/icon.png" />
     <link rel="icon" type="image/png" href="/icon.png" />
     <meta name="theme-color" content="#10b981" />
+
+    <!-- Vite HMR WebSocket Mock to prevent disconnection errors in preview/sandbox -->
+    <script>
+      (function() {
+        const OrigWebSocket = window.WebSocket;
+        if (OrigWebSocket) {
+          window.WebSocket = function(url, protocols) {
+            if (url && (String(url).includes('vite') || String(url).includes('hmr') || String(url).includes('ws') || String(url).includes('localhost'))) {
+              const fakeWs = {
+                send: function() {},
+                close: function() {},
+                addEventListener: function(event, cb) {
+                  if (event === 'open') setTimeout(cb, 10);
+                },
+                removeEventListener: function() {},
+                readyState: 1, // OPEN
+                onopen: null,
+                onclose: null,
+                onerror: null,
+                onmessage: null
+              };
+              setTimeout(() => {
+                if (fakeWs.onopen) fakeWs.onopen(new Event('open'));
+              }, 5);
+              return fakeWs;
+            }
+            return new OrigWebSocket(url, protocols);
+          };
+          window.WebSocket.prototype = OrigWebSocket.prototype;
+          window.WebSocket.CONNECTING = OrigWebSocket.CONNECTING;
+          window.WebSocket.OPEN = OrigWebSocket.OPEN;
+          window.WebSocket.CLOSING = OrigWebSocket.CLOSING;
+          window.WebSocket.CLOSED = OrigWebSocket.CLOSED;
+        }
+      })();
+    </script>
 
     <!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -35,4 +71,3 @@
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
-

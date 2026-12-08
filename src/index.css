@@ -17,9 +17,32 @@
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    -webkit-text-size-adjust: 100%;
+    touch-action: manipulation;
   }
   html.dark {
     color-scheme: dark;
+  }
+
+  #root {
+    width: 100%;
+    max-width: 100vw;
+    overflow-x: hidden;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Prevent automatic mobile browser zooming on input focus (especially iOS Safari) */
+  @media (max-width: 768px) {
+    input, select, textarea {
+      font-size: 16px !important;
+    }
+  }
+
+  /* Mobile bottom bar safe area padding for iPhone indicator bar */
+  .mobile-bottom-nav {
+    padding-bottom: calc(0.5rem + env(safe-area-inset-bottom, 0px));
   }
 
   /* Force clean tabular numerals in all numbers, currency displays, tables and badges */
@@ -73,26 +96,55 @@ body {
   background: #64748b;
 }
 
-/* Print stylesheets for clean PDF saving & printing */
+/* Print stylesheets for clean PDF saving & multi-page printing */
 @media print {
   @page {
-    margin: 10mm;
-    size: auto;
+    margin: 12mm 10mm;
+    size: A4 portrait;
   }
   
   *, *::before, *::after {
     color-adjust: exact !important;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
+    box-sizing: border-box !important;
+    text-shadow: none !important;
+    filter: none !important;
   }
 
-  body {
+  html, body {
     background: #ffffff !important;
     color: #0f172a !important;
-    font-size: 10pt !important;
+    font-size: 10.5pt !important;
+    line-height: 1.4 !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 100% !important;
+    overflow: visible !important;
+    overflow-x: visible !important;
+    overflow-y: visible !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    display: block !important;
   }
 
-  /* Hide navigation, sidebar, floating action buttons, notifications and modals when printing page */
+  #root, #root > div, main {
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    min-height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    overflow-x: visible !important;
+    overflow-y: visible !important;
+    display: block !important;
+    position: static !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: #ffffff !important;
+  }
+
+  /* Hide navigation, sidebar, floating buttons, notifications and backdrop */
   .no-print,
   aside,
   header,
@@ -100,8 +152,42 @@ body {
   #banner-vivi-stagnant,
   .mobile-bottom-nav,
   .mobile-drawer-overlay,
-  button:not(.allow-print) {
+  button:not(.allow-print),
+  select:not(.allow-print),
+  input[type="button"],
+  input[type="submit"] {
     display: none !important;
+  }
+
+  /* Ensure modal overlays don't clip pages */
+  .fixed.inset-0, [class*="fixed inset-0"] {
+    position: static !important;
+    inset: auto !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    background: transparent !important;
+    backdrop-filter: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    display: block !important;
+    z-index: auto !important;
+  }
+
+  /* Reset max-height containers for complete multi-page flow */
+  [class*="max-h-"],
+  [class*="overflow-y-auto"],
+  [class*="overflow-hidden"],
+  .overflow-y-auto,
+  .overflow-hidden,
+  .overflow-x-auto {
+    max-height: none !important;
+    overflow: visible !important;
+    overflow-x: visible !important;
+    overflow-y: visible !important;
+    height: auto !important;
   }
 
   .print-only {
@@ -116,9 +202,10 @@ body {
     border: none !important;
     box-shadow: none !important;
     background: transparent !important;
+    overflow: visible !important;
   }
 
-  .page-break-inside-avoid {
+  .page-break-inside-avoid, .avoid-break, .signature-box, .print-card {
     page-break-inside: avoid !important;
     break-inside: avoid !important;
   }
@@ -131,6 +218,20 @@ body {
   table {
     width: 100% !important;
     border-collapse: collapse !important;
+    page-break-inside: auto !important;
+  }
+
+  tr {
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+
+  thead {
+    display: table-header-group !important;
+  }
+
+  tfoot {
+    display: table-footer-group !important;
   }
 
   th, td {

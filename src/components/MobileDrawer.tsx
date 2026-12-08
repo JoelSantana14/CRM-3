@@ -272,8 +272,9 @@ export const MobileDrawer: React.FC<MobileDrawerProps> = ({ onOpenPrintModal }) 
         },
         {
           id: 'manual',
-          label: 'Manual do Usuário',
+          label: 'Manual & Guia de Botões',
           icon: HelpCircle,
+          badge: 'Auto-Atualizado',
           allowed: true,
         },
       ],

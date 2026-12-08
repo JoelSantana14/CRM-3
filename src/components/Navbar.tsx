@@ -23,6 +23,7 @@ import {
   KeyRound,
   FileSpreadsheet,
   BellRing,
+  BookOpen,
 } from 'lucide-react';
 import { ChangePasswordModal } from './ChangePasswordModal';
 import { ExportReportsModal } from './ExportReportsModal';
@@ -174,9 +175,9 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenPrintModal }) => {
                 <Building2 className="w-5 h-5 text-white" />
               </div>
             )}
-            <div>
+            <div className="min-w-0 max-w-[130px] xs:max-w-[170px] sm:max-w-xs">
               <div className="flex items-center gap-1.5">
-                <span className="font-bold text-slate-900 dark:text-white tracking-tight text-sm sm:text-base">
+                <span className="font-bold text-slate-900 dark:text-white tracking-tight text-xs sm:text-base truncate">
                   OTS Master CRM
                 </span>
                 <span className="hidden sm:inline-block text-[10px] font-semibold uppercase tracking-wider bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300 px-1.5 py-0.5 rounded border border-emerald-200 dark:border-emerald-800">
@@ -194,17 +195,17 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenPrintModal }) => {
         <GlobalSearchBar />
 
         {/* Right side: Actions, Theme toggle, Print, Notifications & User Switcher */}
-        <div className="flex items-center gap-1.5 sm:gap-2.5">
-          {/* Quick Print Button */}
+        <div className="flex items-center gap-1 sm:gap-2">
+          {/* Quick Print Button (Tablet/Desktop only - also in Mobile Drawer) */}
           {onOpenPrintModal && (
             <button
               id="btn-navbar-print-report"
               onClick={onOpenPrintModal}
-              className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 transition-colors shadow-2xs"
+              className="hidden md:flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 transition-colors shadow-2xs"
               title="Imprimir Relatório ou Salvar PDF"
             >
               <Printer className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Imprimir / PDF</span>
+              <span>Imprimir / PDF</span>
             </button>
           )}
 
@@ -213,30 +214,30 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenPrintModal }) => {
             <button
               id="btn-navbar-export-reports"
               onClick={() => setShowExportModal(true)}
-              className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold bg-teal-600 hover:bg-teal-700 text-white transition-colors shadow-2xs"
+              className="hidden lg:flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold bg-teal-600 hover:bg-teal-700 text-white transition-colors shadow-2xs"
               title="Exportar Dados (Leads, Comissões, Vendas) para CSV/Excel"
             >
               <FileSpreadsheet className="w-3.5 h-3.5" />
-              <span className="hidden md:inline">Exportar Excel</span>
+              <span>Exportar Excel</span>
             </button>
           )}
 
-          {/* Follow-Up Central Button */}
+          {/* Follow-Up Central Button (Desktop/Tablet) */}
           <button
             id="btn-navbar-followup-central"
             onClick={() => setShowFollowUpModal(true)}
-            className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition-colors shadow-2xs"
+            className="hidden sm:flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition-colors shadow-2xs"
             title="Central de Follow-Ups e Prazos do Funil"
           >
             <BellRing className="w-3.5 h-3.5" />
             <span className="hidden md:inline">Follow-Ups</span>
           </button>
 
-          {/* Theme Toggle Button */}
+          {/* Theme Toggle Button (Desktop/Tablet - also in Mobile Drawer) */}
           <button
             id="btn-theme-toggle"
             onClick={toggleTheme}
-            className="p-2 rounded-xl text-slate-600 dark:text-amber-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200/80 dark:border-slate-800 transition-colors"
+            className="hidden sm:flex p-2 rounded-xl text-slate-600 dark:text-amber-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200/80 dark:border-slate-800 transition-colors"
             title={theme === 'dark' ? 'Mudar para Tema Claro' : 'Mudar para Tema Escuro'}
           >
             {theme === 'dark' ? (
@@ -254,6 +255,17 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenPrintModal }) => {
           >
             <Sparkles className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400 animate-pulse" />
             <span>Vivi IA</span>
+          </button>
+
+          {/* Quick User Manual & Buttons Guide */}
+          <button
+            id="btn-quick-manual"
+            onClick={() => setActiveTab('manual')}
+            className="hidden xl:flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 transition-colors shadow-2xs cursor-pointer"
+            title="Manual Descomplicado & Dicionário de Botões"
+          >
+            <BookOpen className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+            <span>Manual & Botões</span>
           </button>
 
           {/* Real-time Firebase & .env Connection Status Diagnostic Pill */}
@@ -513,6 +525,19 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenPrintModal }) => {
                       <KeyRound className="w-3.5 h-3.5" />
                     </span>
                     <span>Alterar Minha Senha</span>
+                  </button>
+
+                  <button
+                    onClick={() => {
+                      setShowUserMenu(false);
+                      setActiveTab('manual');
+                    }}
+                    className="w-full flex items-center gap-2 p-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 hover:text-emerald-700 dark:hover:text-emerald-300 transition-colors cursor-pointer"
+                  >
+                    <span className="p-1 rounded-lg bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300">
+                      <BookOpen className="w-3.5 h-3.5" />
+                    </span>
+                    <span>Manual & Dicionário de Botões</span>
                   </button>
 
                   <button

@@ -34,6 +34,7 @@ import { PartnerAgenciesView } from './components/PartnerAgenciesView';
 import { NeighborhoodsMapView } from './components/NeighborhoodsMapView';
 import { WelcomeView } from './components/WelcomeView';
 import { BoardApprovalsView } from './components/BoardApprovalsView';
+import { DirectorApprovalAlertBanner } from './components/DirectorApprovalAlertBanner';
 import { LeadDistributorView } from './components/LeadDistributorView';
 import { isFullAdmin } from './types';
 import { Lock, ShieldAlert, ArrowLeft, Building, Sparkles } from 'lucide-react';
@@ -54,13 +55,21 @@ const MainLayout: React.FC = () => {
 
   useEffect(() => {
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('/firebase-messaging-sw.js')
-        .then((reg) => {
-          console.log('PWA Service Worker registered on app load:', reg.scope);
-        })
-        .catch((err) => {
-          console.warn('PWA Service Worker registration failed on app load:', err);
-        });
+      const registerSW = () => {
+        navigator.serviceWorker.register('/firebase-messaging-sw.js')
+          .then((reg) => {
+            console.log('PWA Service Worker registered asynchronously (non-blocking):', reg.scope);
+          })
+          .catch((err) => {
+            console.warn('PWA Service Worker registration notice (non-blocking):', err);
+          });
+      };
+
+      if (document.readyState === 'complete') {
+        setTimeout(registerSW, 1500);
+      } else {
+        window.addEventListener('load', () => setTimeout(registerSW, 1500));
+      }
     }
   }, []);
 
@@ -205,17 +214,18 @@ const MainLayout: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-100 dark:bg-slate-950 flex flex-col font-sans text-slate-900 dark:text-slate-100 antialiased selection:bg-emerald-500 selection:text-white transition-colors">
+    <div className="min-h-screen w-full max-w-full overflow-x-hidden bg-slate-100 dark:bg-slate-950 flex flex-col font-sans text-slate-900 dark:text-slate-100 antialiased selection:bg-emerald-500 selection:text-white transition-colors">
       {/* Top Navbar */}
       <Navbar onOpenPrintModal={() => setIsPrintModalOpen(true)} />
 
       {/* Main Area */}
-      <div className="flex flex-1 overflow-hidden">
+      <div className="flex flex-1 w-full max-w-full overflow-x-hidden min-w-0">
         {/* Desktop Sidebar */}
         <Sidebar />
 
         {/* Dynamic Content View */}
-        <main className="flex-1 overflow-y-auto bg-slate-100/90 dark:bg-slate-950 pb-20 md:pb-8">
+        <main className="flex-1 w-full max-w-full min-w-0 overflow-y-auto overflow-x-hidden bg-slate-100/90 dark:bg-slate-950 pb-24 md:pb-8">
+          <DirectorApprovalAlertBanner />
           {renderContent()}
         </main>
       </div>

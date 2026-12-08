@@ -210,6 +210,9 @@ interface AppContextType {
   attendances: ShiftAttendance[];
   rouletteHistory: RouletteRecord[];
   addScale: (scale: Omit<ShiftScale, 'id'>) => void;
+  addMultipleScales: (scalesList: Omit<ShiftScale, 'id'>[]) => void;
+  deleteScale: (scaleId: string) => void;
+  deleteScalesByRange: (startDate: string, endDate: string) => void;
   updateAttendance: (attId: string, status: ShiftAttendance['status'], observacao?: string) => void;
   spinRoulette: (leadNome: string, leadTelefone: string, origem: 'Porta Plantão' | 'Ligação Externa' | 'Chatbot') => User | null;
   advanceRouletteQueue: () => void;
@@ -275,7 +278,20 @@ interface AppContextType {
   // Proposal Approvals
   proposalApprovalRequests: ProposalApprovalRequest[];
   addProposalApprovalRequest: (req: Omit<ProposalApprovalRequest, 'id' | 'status' | 'dataSolicitacao'>) => void;
-  updateProposalApprovalRequestStatus: (reqId: string, status: 'aprovado' | 'reprovado', comment?: string) => void;
+  updateProposalApprovalRequestStatus: (
+    reqId: string,
+    status: 'aprovado' | 'aprovado_com_condicao' | 'contraproposta' | 'reprovado',
+    comment?: string,
+    condicoes?: string,
+    contraproposta?: {
+      novoValorFinal?: number;
+      novoDesconto?: number;
+      novaEntradaMinima?: number;
+      novasParcelasQtd?: number;
+      observacoes?: string;
+    }
+  ) => string;
+  dismissApprovalNotice: (reqId: string) => void;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -838,6 +854,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     password?: string
   ): { success: boolean; reason: 'not_found' | 'invalid_password' | 'inactive' | 'success'; message: string } => {
     const cleanEmail = email.trim().toLowerCase();
+    console.group(`🔑 [Auth Service] Login attempt for: ${cleanEmail}`);
+    console.log('Timestamp:', new Date().toISOString());
+
     let user = users.find((u) => u.email.trim().toLowerCase() === cleanEmail);
 
     // Fallback if admin is somehow not currently in state array
@@ -853,6 +872,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
 
     if (!user) {
+      console.warn('❌ [Auth Error]: E-mail not registered in system:', cleanEmail);
+      console.groupEnd();
       return {
         success: false,
         reason: 'not_found',
@@ -861,6 +882,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
 
     if (user.active === false) {
+      console.warn('❌ [Auth Error]: User account is inactive:', { email: cleanEmail, userId: user.id });
+      console.groupEnd();
       return {
         success: false,
         reason: 'inactive',
@@ -872,6 +895,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const cleanPassword = (password || '').trim();
 
     if (cleanPassword !== effectiveUserPassword) {
+      console.warn('❌ [Auth Error]: Invalid password supplied for user:', { email: cleanEmail, userId: user.id });
+      console.groupEnd();
       return {
         success: false,
         reason: 'invalid_password',
@@ -881,6 +906,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     setCurrentUser(user);
     setIsAuthenticated(true);
+    console.log('✅ [Auth Success]: User authenticated successfully:', {
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      role: user.role,
+    });
+    console.groupEnd();
+
     logAction(
       'Login no Sistema',
       'Autenticação',
@@ -1332,15 +1365,74 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       id: `apprv-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
       status: 'pendente',
       dataSolicitacao: formatted,
+      solicitanteId: reqData.corretorId || currentUser.id,
+      solicitanteNome: reqData.corretorNome || currentUser.name,
+      solicitanteCargo: currentUser.role === 'corretor' ? 'Corretor de Imóveis' : currentUser.role,
+      solicitanteEquipe: reqData.equipeNome || currentUser.teamId || 'Vendas Geral',
+      visualizadoPeloSolicitante: false,
     };
     
-    setProposalApprovalRequests((prev) => [newReq, ...prev]);
+    const updatedRequests = [newReq, ...proposalApprovalRequests];
+    setProposalApprovalRequests(updatedRequests);
+
+    // Also update lead record if lead exists
+    if (newReq.clienteId) {
+      setLeads((prev) =>
+        prev.map((l) => {
+          if (l.id === newReq.clienteId || l.nome.toLowerCase() === newReq.clienteNome.toLowerCase()) {
+            return {
+              ...l,
+              aprovacaoDiretoria: {
+                requestId: newReq.id,
+                status: 'pendente',
+                dataSolicitacao: formatted,
+                solicitanteId: newReq.corretorId,
+                solicitanteNome: newReq.corretorNome,
+                solicitanteEquipe: newReq.equipeNome,
+                valorTabela: newReq.valorTabela,
+                valorFinalProposta: newReq.valorFinalProposta,
+                descontoConcedido: newReq.descontoRequisitado,
+                unidadeIdentificacao: newReq.unidadeIdentificacao,
+                parecer: newReq.justificativa,
+                podeFecharVenda: false,
+              },
+              atividades: [
+                ...(l.atividades || []),
+                {
+                  id: `act-${Date.now()}`,
+                  dataHora: `${new Date().toLocaleDateString('pt-BR')} ${new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`,
+                  tipoContato: 'outro',
+                  autor: 'sistema',
+                  autorNome: 'Aprovações Diretoria',
+                  texto: `📝 Solicitação de Aprovação enviada à Diretoria por ${newReq.corretorNome}. Unidade: ${newReq.unidadeIdentificacao} | Desconto: R$ ${newReq.descontoRequisitado.toLocaleString('pt-BR')} (${newReq.descontoPercentual.toFixed(1)}%). Justificativa: "${newReq.justificativa}"`,
+                },
+              ],
+            };
+          }
+          return l;
+        })
+      );
+    }
 
     logAction(
       'Nova Solicitação de Aprovação',
       'Aprovações da Diretoria',
       `Solicitada aprovação para o cliente ${newReq.clienteNome} (Unidade ${newReq.unidadeIdentificacao}) por ${newReq.corretorNome}. Justificativa: ${newReq.justificativa}`
     );
+
+    // Play chime sound
+    playNotificationChime('approval');
+
+    // Notify directors and gestores
+    addNotification({
+      tipo: 'aprovacao_diretoria',
+      titulo: '🚨 Solicitação de Aprovação da Diretoria',
+      mensagem: `O corretor ${newReq.corretorNome} enviou pedido de aprovação para ${newReq.clienteNome} (${newReq.unidadeIdentificacao}). Desconto: R$ ${newReq.descontoRequisitado.toLocaleString('pt-BR')}.`,
+      destinatarioRole: 'admin',
+      leadId: newReq.clienteId,
+      leadNome: newReq.clienteNome,
+      linkTab: 'aprovações',
+    });
 
     // Call simulated Cloud Function API endpoint
     fetch('/api/cloud-functions/on-approval-request', {
@@ -1350,53 +1442,180 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }).catch(err => {
       console.warn('Could not contact Cloud Function API endpoint, operating in offline/decoupled mode:', err);
     });
+
+    persistFullStateDirectly({ proposalApprovalRequests: updatedRequests });
   };
 
   const updateProposalApprovalRequestStatus = (
     reqId: string,
-    status: 'aprovado' | 'reprovado',
-    comment = ''
-  ) => {
+    status: 'aprovado' | 'aprovado_com_condicao' | 'contraproposta' | 'reprovado',
+    comment = '',
+    condicoes = '',
+    contraproposta?: {
+      novoValorFinal?: number;
+      novoDesconto?: number;
+      novaEntradaMinima?: number;
+      novasParcelasQtd?: number;
+      observacoes?: string;
+    }
+  ): string => {
     const now = new Date();
     const formatted = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
+    const year = now.getFullYear();
+    const randomSuffix = Math.floor(10000 + Math.random() * 90000);
+    const generatedApprovalNumber = `DIR-APV-${year}-${randomSuffix}`;
 
-    setProposalApprovalRequests((prev) =>
-      prev.map((req): ProposalApprovalRequest => {
-        if (req.id === reqId) {
-          const updatedReq: ProposalApprovalRequest = {
-            ...req,
-            status,
-            dataResposta: formatted,
-            respondidoPorId: currentUser.id,
-            respondidoPorNome: currentUser.name,
-            parecerDiretoria: comment,
-          };
+    const respondidoPorCargo =
+      currentUser.role === 'admin'
+        ? 'Diretor Geral / Administrador'
+        : currentUser.role === 'gestor'
+        ? 'Diretor Comercial / Gestor'
+        : 'Coordenador de Vendas';
 
-          // Trigger system notification to the requesting broker
-          addNotification({
-            tipo: 'sistema',
-            titulo: status === 'aprovado' ? '✅ Solicitação Aprovada' : '❌ Solicitação Reprovada',
-            mensagem: `Sua solicitação de aprovação para o cliente ${req.clienteNome} (Unidade ${req.unidadeIdentificacao}) foi ${status} por ${currentUser.name}. Parecer: ${comment || 'Sem observações.'}`,
-            destinatarioUserId: req.corretorId,
-            linkTab: 'aprovações',
-          });
+    const tipoDecisaoMap = {
+      aprovado: 'aprovado_integral' as const,
+      aprovado_com_condicao: 'aprovado_condicional' as const,
+      contraproposta: 'contraproposta' as const,
+      reprovado: 'reprovado' as const,
+    };
 
-          logAction(
-            status === 'aprovado' ? 'Aprovação Concedida' : 'Aprovação Recusada',
-            'Aprovações da Diretoria',
-            `Solicitação de ${req.corretorNome} para ${req.clienteNome} foi ${status} por ${currentUser.name}. Parecer: ${comment || 'Sem observações.'}`
-          );
+    const statusLabels: Record<string, string> = {
+      aprovado: 'Aprovado Integralmente',
+      aprovado_com_condicao: 'Aprovado com Condições',
+      contraproposta: 'Contraproposta da Diretoria',
+      reprovado: 'Reprovado',
+    };
 
-          // Update active unit status if approved
-          if (status === 'aprovado' && req.unitId) {
-            updateUnitStatus(req.unitId, 'analise', req.clienteNome, req.corretorNome);
+    let targetReq: ProposalApprovalRequest | null = null;
+    let finalApprovalNumber = generatedApprovalNumber;
+
+    const updatedRequests = proposalApprovalRequests.map((req): ProposalApprovalRequest => {
+      if (req.id === reqId) {
+        finalApprovalNumber = req.numeroAprovacao || generatedApprovalNumber;
+        const updatedReq: ProposalApprovalRequest = {
+          ...req,
+          status,
+          numeroAprovacao: finalApprovalNumber,
+          tipoDecisao: tipoDecisaoMap[status],
+          dataResposta: formatted,
+          respondidoPorId: currentUser.id,
+          respondidoPorNome: currentUser.name,
+          respondidoPorCargo,
+          condicoesAprovacao: condicoes.trim() || undefined,
+          contrapropostaDetalhes: contraproposta || undefined,
+          parecerDiretoria: comment.trim() || undefined,
+          visualizadoPeloSolicitante: false,
+        };
+        targetReq = updatedReq;
+        return updatedReq;
+      }
+      return req;
+    });
+
+    setProposalApprovalRequests(updatedRequests);
+
+    if (targetReq) {
+      const currentReq = targetReq as ProposalApprovalRequest;
+      const podeFecharVenda = status === 'aprovado' || status === 'aprovado_com_condicao';
+
+      // Update associated lead record directly
+      setLeads((prev) =>
+        prev.map((l) => {
+          const isMatch = l.id === currentReq.clienteId || l.nome.toLowerCase() === currentReq.clienteNome.toLowerCase();
+          if (isMatch) {
+            const approvalData = {
+              requestId: currentReq.id,
+              numeroAprovacao: finalApprovalNumber,
+              status,
+              tipoDecisao: tipoDecisaoMap[status],
+              dataSolicitacao: currentReq.dataSolicitacao,
+              dataResposta: formatted,
+              respondidoPorId: currentUser.id,
+              respondidoPorNome: currentUser.name,
+              respondidoPorCargo,
+              solicitanteId: currentReq.corretorId,
+              solicitanteNome: currentReq.corretorNome,
+              solicitanteCargo: currentReq.solicitanteCargo || 'Corretor de Imóveis',
+              solicitanteEquipe: currentReq.equipeNome,
+              parecer: comment.trim() || 'Análise da Diretoria concluída.',
+              condicoes: condicoes.trim() || undefined,
+              contraproposta: contraproposta ? JSON.stringify(contraproposta) : undefined,
+              valorTabela: currentReq.valorTabela,
+              valorFinalProposta: contraproposta?.novoValorFinal || currentReq.valorFinalProposta,
+              descontoConcedido: contraproposta?.novoDesconto || currentReq.descontoRequisitado,
+              unidadeIdentificacao: currentReq.unidadeIdentificacao,
+              podeFecharVenda,
+            };
+
+            const newHistoryItem = {
+              id: `aprv_hist_${Date.now()}`,
+              numeroAprovacao: finalApprovalNumber,
+              data: formatted,
+              status,
+              parecer: comment.trim() || 'Sem observações adicionais.',
+              condicoes: condicoes.trim() || undefined,
+              responsavelNome: currentUser.name,
+              responsavelCargo: respondidoPorCargo,
+              solicitanteNome: currentReq.corretorNome,
+            };
+
+            const newActivity: LeadActivity = {
+              id: `act-aprv-${Date.now()}`,
+              dataHora: `${new Date().toLocaleDateString('pt-BR')} ${new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`,
+              tipoContato: 'outro',
+              autor: 'sistema',
+              autorNome: 'Diretoria Comercial',
+              texto: `🏛️ Parecer da Diretoria [${finalApprovalNumber}]: ${statusLabels[status].toUpperCase()} por ${currentUser.name} (${respondidoPorCargo}). Parecer: "${comment || 'Parecer registrado.'}"${condicoes ? ` | Condições Exigidas: "${condicoes}"` : ''}${contraproposta ? ` | Contraproposta: R$ ${(contraproposta.novoValorFinal || 0).toLocaleString('pt-BR')}` : ''}`,
+            };
+
+            return {
+              ...l,
+              aprovacaoDiretoria: approvalData,
+              historicoAprovacoesDiretoria: [newHistoryItem, ...(l.historicoAprovacoesDiretoria || [])],
+              atividades: [...(l.atividades || []), newActivity],
+            };
           }
+          return l;
+        })
+      );
 
-          return updatedReq;
-        }
-        return req;
-      })
+      // Trigger high-priority sound chime
+      playNotificationChime('approval');
+
+      // Trigger system notification to the requesting broker
+      const iconPrefix = status === 'aprovado' ? '✅' : status === 'aprovado_com_condicao' ? '⚠️' : status === 'contraproposta' ? '🔄' : '❌';
+      addNotification({
+        tipo: 'aprovacao_diretoria',
+        titulo: `${iconPrefix} Diretoria Respondeu: ${statusLabels[status]} [${finalApprovalNumber}]`,
+        mensagem: `Sua proposta para o cliente ${currentReq.clienteNome} (${currentReq.unidadeIdentificacao}) foi analisada por ${currentUser.name} (${respondidoPorCargo}). Parecer: "${comment || 'Sem observações.'}"${condicoes ? ` | Condições: "${condicoes}"` : ''}`,
+        destinatarioUserId: currentReq.corretorId,
+        leadId: currentReq.clienteId,
+        leadNome: currentReq.clienteNome,
+        linkTab: 'clientes',
+      });
+
+      logAction(
+        `Parecer de Aprovação (${statusLabels[status]})`,
+        'Aprovações da Diretoria',
+        `Solicitação de ${currentReq.corretorNome} para ${currentReq.clienteNome} (${currentReq.unidadeIdentificacao}) recebeu parecer "${statusLabels[status]}" por ${currentUser.name}. Protocolo: ${finalApprovalNumber}. Parecer: ${comment || 'Sem observações.'}`
+      );
+
+      // Update active unit status if approved
+      if ((status === 'aprovado' || status === 'aprovado_com_condicao') && currentReq.unitId) {
+        updateUnitStatus(currentReq.unitId, 'analise', currentReq.clienteNome, currentReq.corretorNome);
+      }
+    }
+
+    persistFullStateDirectly({ proposalApprovalRequests: updatedRequests });
+    return finalApprovalNumber;
+  };
+
+  const dismissApprovalNotice = (reqId: string) => {
+    const updated = proposalApprovalRequests.map((r) =>
+      r.id === reqId ? { ...r, visualizadoPeloSolicitante: true, dataVisualizacao: new Date().toISOString() } : r
     );
+    setProposalApprovalRequests(updated);
+    persistFullStateDirectly({ proposalApprovalRequests: updated });
   };
 
   // Notifications Helpers
@@ -2370,7 +2589,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const addScale = (scaleData: Omit<ShiftScale, 'id'>) => {
     const newScale: ShiftScale = {
       ...scaleData,
-      id: `scale-${Date.now()}`,
+      id: `scale-${Date.now()}-${Math.random().toString(36).substr(2, 5)}`,
     };
     const updatedScales = [...scales, newScale];
     setScales(updatedScales);
@@ -2388,6 +2607,47 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         linkTab: 'plantao',
       });
     });
+  };
+
+  const addMultipleScales = (scalesList: Omit<ShiftScale, 'id'>[]) => {
+    const newItems: ShiftScale[] = scalesList.map((item, idx) => ({
+      ...item,
+      id: `scale-${Date.now()}-${idx}-${Math.random().toString(36).substr(2, 5)}`,
+    }));
+
+    const updatedScales = [...scales, ...newItems];
+    setScales(updatedScales);
+    persistFullStateDirectly({ scales: updatedScales });
+    logAction('Geração de Escalas em Lote', 'Plantão / Escalas', `${newItems.length} novas escalas agendadas com sucesso.`);
+
+    // Notify all unique brokers involved
+    const allBrokerIds = Array.from(new Set(newItems.flatMap((s) => s.corretorIds)));
+    allBrokerIds.forEach((cId) => {
+      const brokerUser = users.find((u) => u.id === cId);
+      const count = newItems.filter((s) => s.corretorIds.includes(cId)).length;
+      addNotification({
+        tipo: 'roleta',
+        titulo: '📅 Novas Escalas de Plantão Publicadas!',
+        mensagem: `Olá ${brokerUser?.name || 'Corretor'}! Você possui ${count} plantão(ões) agendado(s) na nova grade publicada.`,
+        destinatarioUserId: cId,
+        linkTab: 'plantao',
+      });
+    });
+  };
+
+  const deleteScale = (scaleId: string) => {
+    const updatedScales = scales.filter((s) => s.id !== scaleId);
+    setScales(updatedScales);
+    persistFullStateDirectly({ scales: updatedScales });
+    logAction('Exclusão de Escala', 'Plantão / Escalas', `Escala ${scaleId} excluída.`);
+  };
+
+  const deleteScalesByRange = (startDate: string, endDate: string) => {
+    const updatedScales = scales.filter((s) => s.data < startDate || s.data > endDate);
+    const deletedCount = scales.length - updatedScales.length;
+    setScales(updatedScales);
+    persistFullStateDirectly({ scales: updatedScales });
+    logAction('Limpeza de Escalas por Período', 'Plantão / Escalas', `${deletedCount} escalas excluídas no intervalo ${startDate} a ${endDate}.`);
   };
 
   const updateAttendance = (attId: string, status: ShiftAttendance['status'], observacao?: string) => {
@@ -3352,6 +3612,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         attendances,
         rouletteHistory,
         addScale,
+        addMultipleScales,
+        deleteScale,
+        deleteScalesByRange,
         updateAttendance,
         spinRoulette,
         advanceRouletteQueue,
@@ -3397,6 +3660,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         proposalApprovalRequests,
         addProposalApprovalRequest,
         updateProposalApprovalRequestStatus,
+        dismissApprovalNotice,
       }}
     >
       {children}

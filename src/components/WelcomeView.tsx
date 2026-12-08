@@ -17,7 +17,8 @@ import {
   ChevronRight,
   ShieldCheck,
   Flame,
-  FileSpreadsheet
+  FileSpreadsheet,
+  BookOpen
 } from 'lucide-react';
 
 export const WelcomeView: React.FC = () => {
@@ -82,6 +83,14 @@ export const WelcomeView: React.FC = () => {
             >
               <Calculator className="w-4 h-4 text-emerald-300" />
               <span>Simulador Caixa & Subsídios</span>
+            </button>
+
+            <button
+              onClick={() => setActiveTab('manual')}
+              className="px-5 py-3.5 rounded-2xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/30 text-emerald-200 font-bold text-xs sm:text-sm flex items-center gap-2 backdrop-blur-md transition-all cursor-pointer"
+            >
+              <BookOpen className="w-4 h-4 text-emerald-300" />
+              <span>📖 Manual & Guia de Botões</span>
             </button>
           </div>
         </div>

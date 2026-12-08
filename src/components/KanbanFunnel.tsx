@@ -196,23 +196,23 @@ export const KanbanFunnel: React.FC = () => {
   };
 
   return (
-    <div className="p-4 lg:p-8 space-y-6 max-w-full">
+    <div className="p-3 sm:p-4 lg:p-8 space-y-4 sm:space-y-6 max-w-full overflow-x-hidden">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-white p-6 rounded-2xl border border-slate-200 shadow-xs">
+      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 bg-white dark:bg-slate-900 p-4 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Funil de Vendas (Kanban)</h1>
-          <p className="text-sm text-slate-600 mt-0.5">
+          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight">Funil de Vendas (Kanban)</h1>
+          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-0.5">
             Acompanhe a jornada do cliente do pré-cadastro à assinatura Caixa no Jardim Vivência.
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
           {/* Filter Corretor */}
           {currentUser.role !== 'corretor' && (
             <select
               value={selectedCorretor}
               onChange={(e) => setSelectedCorretor(e.target.value)}
-              className="text-xs px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-700"
+              className="text-xs px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200"
             >
               <option value="todos">Todos os Corretores</option>
               {users.map((u) => (
@@ -227,7 +227,7 @@ export const KanbanFunnel: React.FC = () => {
           <select
             value={selectedTag}
             onChange={(e) => setSelectedTag(e.target.value)}
-            className="text-xs px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-700"
+            className="text-xs px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200"
           >
             <option value="todas">Todas as Tags</option>
             {allTags.map((tag) => (
@@ -260,7 +260,7 @@ export const KanbanFunnel: React.FC = () => {
       </div>
 
       {/* Kanban Board */}
-      <div className="flex gap-4 overflow-x-auto pb-6 pt-1">
+      <div className="flex gap-4 overflow-x-auto pb-6 pt-1 w-full max-w-full touch-pan-x">
         {columns.map((column) => {
           const colLeads = visibleLeads.filter((l) => l.status === column.id);
           const colVgv = colLeads.reduce((acc, curr) => acc + (curr.valorSimulacao || 205000), 0);

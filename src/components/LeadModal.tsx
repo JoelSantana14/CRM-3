@@ -39,6 +39,11 @@ import {
   AlertOctagon,
   History,
   HelpCircle,
+  ShieldCheck,
+  BadgeCheck,
+  Copy,
+  ArrowRight,
+  Sliders,
 } from 'lucide-react';
 
 interface LeadModalProps {
@@ -119,7 +124,8 @@ export const LeadModal: React.FC<LeadModalProps> = ({ lead, onClose }) => {
     units,
   } = useApp();
 
-  const [activeSubTab, setActiveSubTab] = useState<'dados' | 'simulacoes' | 'documentos' | 'marketing' | 'atividades'>('dados');
+  const [activeSubTab, setActiveSubTab] = useState<'dados' | 'simulacoes' | 'aprovacao_diretoria' | 'documentos' | 'marketing' | 'atividades'>('dados');
+  const [copiedProtocol, setCopiedProtocol] = useState(false);
   const [editing, setEditing] = useState(false);
   const [newNoteText, setNewNoteText] = useState('');
   const [leadTags, setLeadTags] = useState<string[]>(lead?.tags || []);
@@ -598,7 +604,94 @@ export const LeadModal: React.FC<LeadModalProps> = ({ lead, onClose }) => {
           </div>
         )}
 
-        {/* 5 Tabs Navigation */}
+                {/* Banner de Aprovação da Diretoria */}
+        {lead.aprovacaoDiretoria && (
+          <div className={`p-4 border-b shrink-0 ${
+            lead.aprovacaoDiretoria.status === 'aprovado'
+              ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800'
+              : lead.aprovacaoDiretoria.status === 'aprovado_com_condicao'
+              ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800'
+              : lead.aprovacaoDiretoria.status === 'contraproposta'
+              ? 'bg-blue-50 dark:bg-blue-950/40 border-blue-200 dark:border-blue-800'
+              : lead.aprovacaoDiretoria.status === 'reprovado'
+              ? 'bg-rose-50 dark:bg-rose-950/40 border-rose-200 dark:border-rose-800'
+              : 'bg-indigo-50 dark:bg-indigo-950/40 border-indigo-200 dark:border-indigo-800'
+          }`}>
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+              <div className="space-y-1 text-xs">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className={`px-2 py-0.5 rounded text-[10px] font-extrabold uppercase tracking-wide text-white ${
+                    lead.aprovacaoDiretoria.status === 'aprovado'
+                      ? 'bg-emerald-600'
+                      : lead.aprovacaoDiretoria.status === 'aprovado_com_condicao'
+                      ? 'bg-amber-600'
+                      : lead.aprovacaoDiretoria.status === 'contraproposta'
+                      ? 'bg-blue-600'
+                      : lead.aprovacaoDiretoria.status === 'reprovado'
+                      ? 'bg-rose-600'
+                      : 'bg-indigo-600'
+                  }`}>
+                    {lead.aprovacaoDiretoria.status === 'aprovado' ? '✅ Proposta Aprovada pela Diretoria' :
+                     lead.aprovacaoDiretoria.status === 'aprovado_com_condicao' ? '⚠️ Aprovado com Condições' :
+                     lead.aprovacaoDiretoria.status === 'contraproposta' ? '🔄 Contraproposta da Diretoria' :
+                     lead.aprovacaoDiretoria.status === 'reprovado' ? '❌ Proposta Reprovada pela Diretoria' :
+                     '⏳ Proposta em Análise da Diretoria'}
+                  </span>
+
+                  {lead.aprovacaoDiretoria.numeroAprovacao && (
+                    <span className="font-mono font-bold text-xs px-2 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-indigo-700 dark:text-indigo-300 flex items-center gap-1">
+                      <BadgeCheck className="w-3.5 h-3.5 text-indigo-600" />
+                      {lead.aprovacaoDiretoria.numeroAprovacao}
+                    </span>
+                  )}
+
+                  <span className="text-slate-500 dark:text-slate-400 text-[11px]">
+                    Unidade: <strong>{lead.aprovacaoDiretoria.unidadeIdentificacao || lead.unidadeInteresseInfo || 'Unidade em Negociação'}</strong>
+                  </span>
+                </div>
+
+                {(lead.aprovacaoDiretoria.condicoesAprovacao || lead.aprovacaoDiretoria.condicoes) && (
+                  <p className="text-amber-900 dark:text-amber-200 font-semibold text-xs pt-0.5">
+                    <strong>Exigências:</strong> {lead.aprovacaoDiretoria.condicoesAprovacao || lead.aprovacaoDiretoria.condicoes}
+                  </p>
+                )}
+
+                {(lead.aprovacaoDiretoria.parecerDiretoria || lead.aprovacaoDiretoria.parecer) && !lead.aprovacaoDiretoria.condicoesAprovacao && !lead.aprovacaoDiretoria.condicoes && (
+                  <p className="text-slate-700 dark:text-slate-300 text-xs italic pt-0.5">
+                    &ldquo;{lead.aprovacaoDiretoria.parecerDiretoria || lead.aprovacaoDiretoria.parecer}&rdquo;
+                  </p>
+                )}
+              </div>
+
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setActiveSubTab('aprovacao_diretoria')}
+                  className="px-3 py-1.5 bg-white dark:bg-slate-800 hover:bg-slate-100 text-slate-800 dark:text-slate-200 rounded-xl text-xs font-bold border border-slate-200 dark:border-slate-700 shadow-2xs"
+                >
+                  Ver Detalhes do Parecer
+                </button>
+
+                {lead.aprovacaoDiretoria.podeFecharVenda && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose();
+                      setActiveTab('gerador_contrato');
+                    }}
+                    className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold flex items-center gap-1 shadow-2xs"
+                  >
+                    <FileText className="w-3.5 h-3.5" />
+                    <span>Gerar Contrato</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* 6 Tabs Navigation */}
         <div className="flex border-b border-slate-200 bg-slate-50 px-3 sm:px-6 shrink-0 overflow-x-auto scrollbar-none">
           <button
             id="tab-btn-dados"
@@ -627,6 +720,24 @@ export const LeadModal: React.FC<LeadModalProps> = ({ lead, onClose }) => {
             {(lead.simulacoes?.length || 0) > 0 && (
               <span className="bg-indigo-100 text-indigo-800 text-[10px] font-bold px-1.5 py-0.2 rounded-full">
                 {lead.simulacoes?.length}
+              </span>
+            )}
+          </button>
+
+          <button
+            id="tab-btn-aprovacao-diretoria"
+            onClick={() => setActiveSubTab('aprovacao_diretoria')}
+            className={`py-3 px-3 sm:px-4 text-xs font-bold border-b-2 transition-colors flex items-center gap-1.5 shrink-0 relative ${
+              activeSubTab === 'aprovacao_diretoria'
+                ? 'border-indigo-600 text-indigo-700 bg-white'
+                : 'border-transparent text-slate-500 hover:text-slate-800'
+            }`}
+          >
+            <ShieldCheck className="w-4 h-4 text-indigo-600" />
+            <span>Parecer da Diretoria</span>
+            {lead.aprovacaoDiretoria?.numeroAprovacao && (
+              <span className="bg-indigo-100 dark:bg-indigo-950 text-indigo-800 dark:text-indigo-300 text-[10px] font-mono font-bold px-1.5 py-0.2 rounded-full border border-indigo-200 dark:border-indigo-800">
+                {lead.aprovacaoDiretoria.numeroAprovacao}
               </span>
             )}
           </button>
@@ -904,6 +1015,90 @@ export const LeadModal: React.FC<LeadModalProps> = ({ lead, onClose }) => {
                 </div>
               )}
 
+              {/* Status da Aprovação da Diretoria (Card nos Dados Principais) */}
+              {lead.aprovacaoDiretoria && (
+                <div className="p-4 bg-indigo-50/60 dark:bg-indigo-950/40 rounded-2xl border border-indigo-200 dark:border-indigo-800/80 space-y-3 text-xs">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <ShieldCheck className="w-4 h-4 text-indigo-600" />
+                      <h4 className="font-extrabold text-indigo-950 dark:text-indigo-200">
+                        Parecer da Diretoria Comercial
+                      </h4>
+                    </div>
+                    {lead.aprovacaoDiretoria.numeroAprovacao && (
+                      <span className="px-2.5 py-0.5 rounded-md bg-white dark:bg-slate-900 border border-indigo-300 dark:border-indigo-700 font-mono font-bold text-indigo-700 dark:text-indigo-300 flex items-center gap-1">
+                        <BadgeCheck className="w-3.5 h-3.5 text-indigo-600" />
+                        {lead.aprovacaoDiretoria.numeroAprovacao}
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px] bg-white dark:bg-slate-900 p-3 rounded-xl border border-indigo-100 dark:border-slate-800">
+                    <div>
+                      <span className="text-slate-400 block">Status:</span>
+                      <span className="font-bold text-indigo-700 dark:text-indigo-300 uppercase text-[10px]">
+                        {(lead.aprovacaoDiretoria.status || 'pendente').replace('_', ' ')}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-slate-400 block">Analisado por:</span>
+                      <span className="font-semibold text-slate-800 dark:text-slate-200">
+                        {lead.aprovacaoDiretoria.respondidoPorNome || 'Diretoria Comercial'}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-slate-400 block">Valor Autorizado:</span>
+                      <span className="font-bold text-emerald-600 dark:text-emerald-400">
+                        {formatCurrency(lead.aprovacaoDiretoria.valorFinalProposta || lead.valorSimulacao || 0)}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-slate-400 block">Data Resposta:</span>
+                      <span className="font-medium text-slate-700 dark:text-slate-300">
+                        {lead.aprovacaoDiretoria.dataResposta || lead.aprovacaoDiretoria.dataSolicitacao || lead.dataCadastro || 'Hoje'}
+                      </span>
+                    </div>
+                  </div>
+
+                  {(lead.aprovacaoDiretoria.condicoesAprovacao || lead.aprovacaoDiretoria.condicoes) && (
+                    <div className="p-2.5 rounded-xl bg-amber-100/70 dark:bg-amber-950/60 border border-amber-300 dark:border-amber-800 text-amber-950 dark:text-amber-200">
+                      <strong>Condições da Diretoria:</strong> {lead.aprovacaoDiretoria.condicoesAprovacao || lead.aprovacaoDiretoria.condicoes}
+                    </div>
+                  )}
+
+                  {(lead.aprovacaoDiretoria.parecerDiretoria || lead.aprovacaoDiretoria.parecer) && !lead.aprovacaoDiretoria.condicoesAprovacao && !lead.aprovacaoDiretoria.condicoes && (
+                    <p className="text-slate-700 dark:text-slate-300 italic">
+                      &ldquo;{lead.aprovacaoDiretoria.parecerDiretoria || lead.aprovacaoDiretoria.parecer}&rdquo;
+                    </p>
+                  )}
+
+                  <div className="flex items-center justify-between pt-1">
+                    <button
+                      type="button"
+                      onClick={() => setActiveSubTab('aprovacao_diretoria')}
+                      className="text-indigo-600 dark:text-indigo-400 font-bold hover:underline flex items-center gap-1"
+                    >
+                      <span>Ver histórico completo da diretoria</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </button>
+
+                    {lead.aprovacaoDiretoria.podeFecharVenda && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onClose();
+                          setActiveTab('gerador_contrato');
+                        }}
+                        className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold flex items-center gap-1.5 shadow-2xs"
+                      >
+                        <FileText className="w-3.5 h-3.5" />
+                        <span>Avançar para Fechamento (Contrato)</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
+
               {/* Tags */}
               <div>
                 <p className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Tags do Lead:</p>
@@ -1105,7 +1300,307 @@ export const LeadModal: React.FC<LeadModalProps> = ({ lead, onClose }) => {
             </div>
           )}
 
-          {/* TAB 3: DOCUMENTAÇÃO & PASTA DE ARQUIVOS CEF */}
+          {/* TAB 3: PARECER DA DIRETORIA COMERCIAL */}
+          {activeSubTab === 'aprovacao_diretoria' && (
+            <div className="space-y-5 text-xs">
+              {lead.aprovacaoDiretoria ? (
+                <div className="space-y-4">
+                  {/* Status Banner */}
+                  <div className={`p-5 rounded-2xl border ${
+                    lead.aprovacaoDiretoria.status === 'aprovado'
+                      ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-800'
+                      : lead.aprovacaoDiretoria.status === 'aprovado_com_condicao'
+                      ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-300 dark:border-amber-800'
+                      : lead.aprovacaoDiretoria.status === 'contraproposta'
+                      ? 'bg-blue-50 dark:bg-blue-950/40 border-blue-300 dark:border-blue-800'
+                      : lead.aprovacaoDiretoria.status === 'reprovado'
+                      ? 'bg-rose-50 dark:bg-rose-950/40 border-rose-300 dark:border-rose-800'
+                      : 'bg-indigo-50 dark:bg-indigo-950/40 border-indigo-300 dark:border-indigo-800'
+                  }`}>
+                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b border-black/5 dark:border-white/5">
+                      <div className="flex items-center gap-2.5">
+                        <div className="w-10 h-10 rounded-xl bg-white dark:bg-slate-900 shadow-2xs flex items-center justify-center">
+                          <ShieldCheck className="w-6 h-6 text-indigo-600" />
+                        </div>
+                        <div>
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Status Atual da Proposta</span>
+                          <h3 className="font-extrabold text-sm text-slate-900 dark:text-white capitalize">
+                            {lead.aprovacaoDiretoria.status === 'aprovado' ? 'Aprovado Integralmente' :
+                             lead.aprovacaoDiretoria.status === 'aprovado_com_condicao' ? 'Aprovado com Condições' :
+                             lead.aprovacaoDiretoria.status === 'contraproposta' ? 'Contraproposta da Diretoria' :
+                             lead.aprovacaoDiretoria.status === 'reprovado' ? 'Reprovado pela Diretoria' :
+                             'Em Análise da Diretoria'}
+                          </h3>
+                        </div>
+                      </div>
+
+                      {lead.aprovacaoDiretoria.numeroAprovacao && (
+                        <div className="flex items-center gap-2 bg-white dark:bg-slate-900 px-3 py-1.5 rounded-xl border border-indigo-200 dark:border-indigo-800 shadow-2xs">
+                          <BadgeCheck className="w-4 h-4 text-indigo-600" />
+                          <span className="text-[10px] text-slate-400 font-bold uppercase">Nº Protocolo:</span>
+                          <span className="font-mono font-black text-indigo-700 dark:text-indigo-300 text-xs">
+                            {lead.aprovacaoDiretoria.numeroAprovacao}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              navigator.clipboard.writeText(lead.aprovacaoDiretoria!.numeroAprovacao!);
+                              setCopiedProtocol(true);
+                              setTimeout(() => setCopiedProtocol(false), 2000);
+                            }}
+                            className="p-1 hover:bg-slate-100 dark:hover:bg-slate-800 rounded text-slate-500 hover:text-indigo-600"
+                            title="Copiar Protocolo"
+                          >
+                            {copiedProtocol ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
+                          </button>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Meta info */}
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-3 text-[11px]">
+                      <div>
+                        <span className="text-slate-400 block">Solicitante:</span>
+                        <span className="font-bold text-slate-800 dark:text-slate-200">
+                          {lead.aprovacaoDiretoria.solicitadoPorNome || lead.aprovacaoDiretoria.solicitanteNome || lead.corretorNome || 'Corretor'}
+                        </span>
+                        <span className="text-[10px] text-slate-500 block">
+                          {lead.aprovacaoDiretoria.solicitadoPorEquipe || lead.aprovacaoDiretoria.solicitanteEquipe || 'Equipe de Vendas'}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-slate-400 block">Analisado por:</span>
+                        <span className="font-bold text-slate-800 dark:text-slate-200">
+                          {lead.aprovacaoDiretoria.respondidoPorNome || 'Diretoria Comercial'}
+                        </span>
+                        <span className="text-[10px] text-slate-500 block">{lead.aprovacaoDiretoria.respondidoPorCargo || 'Diretor Comercial'}</span>
+                      </div>
+                      <div>
+                        <span className="text-slate-400 block">Data Solicitação:</span>
+                        <span className="font-medium text-slate-700 dark:text-slate-300">
+                          {lead.aprovacaoDiretoria.dataSolicitacao || lead.dataCadastro || 'Hoje'}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-slate-400 block">Data Decisão:</span>
+                        <span className="font-medium text-slate-700 dark:text-slate-300">
+                          {lead.aprovacaoDiretoria.dataResposta || 'Aguardando'}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Financial & Terms Summary */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="p-4 bg-slate-50 dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 space-y-2.5">
+                      <h4 className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5 uppercase text-[11px]">
+                        <DollarSign className="w-4 h-4 text-indigo-600" />
+                        <span>Valores da Negociação</span>
+                      </h4>
+                      <div className="space-y-1.5 text-xs">
+                        <div className="flex justify-between">
+                          <span className="text-slate-500">Unidade:</span>
+                          <span className="font-bold text-slate-800 dark:text-slate-200">
+                            {lead.aprovacaoDiretoria.unidadeIdentificacao || lead.unidadeInteresseInfo || 'Unidade em Negociação'}
+                          </span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-slate-500">Valor de Tabela:</span>
+                          <span className="font-semibold text-slate-800 dark:text-slate-200">
+                            {formatCurrency(lead.aprovacaoDiretoria.valorTabela || (lead.valorSimulacao || 0))}
+                          </span>
+                        </div>
+                        <div className="flex justify-between text-rose-600">
+                          <span>Desconto Requisitado:</span>
+                          <span className="font-bold">
+                            - {formatCurrency(lead.aprovacaoDiretoria.descontoRequisitado ?? lead.aprovacaoDiretoria.descontoConcedido ?? 0)} 
+                            {' '}({
+                              typeof lead.aprovacaoDiretoria.descontoPercentual === 'number'
+                                ? lead.aprovacaoDiretoria.descontoPercentual.toFixed(1)
+                                : lead.aprovacaoDiretoria.valorTabela && lead.aprovacaoDiretoria.descontoConcedido
+                                ? ((lead.aprovacaoDiretoria.descontoConcedido / lead.aprovacaoDiretoria.valorTabela) * 100).toFixed(1)
+                                : '0.0'
+                            }%)
+                          </span>
+                        </div>
+                        <div className="flex justify-between pt-1.5 border-t border-slate-200 dark:border-slate-700">
+                          <span className="font-bold text-slate-800 dark:text-white">Valor Final Autorizado:</span>
+                          <span className="font-extrabold text-emerald-600 dark:text-emerald-400 text-sm">
+                            {formatCurrency(lead.aprovacaoDiretoria.valorFinalProposta || lead.valorSimulacao || 0)}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="p-4 bg-slate-50 dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 space-y-2.5">
+                      <h4 className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5 uppercase text-[11px]">
+                        <MessageSquare className="w-4 h-4 text-indigo-600" />
+                        <span>Justificativa da Solicitação</span>
+                      </h4>
+                      <p className="p-3 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 italic text-slate-700 dark:text-slate-300 leading-relaxed text-xs">
+                        &ldquo;{lead.aprovacaoDiretoria.justificativa || lead.aprovacaoDiretoria.parecer || 'Solicitação de desconto para viabilização de fechamento comercial.'}&rdquo;
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Conditions Card if any */}
+                  {(lead.aprovacaoDiretoria.condicoesAprovacao || lead.aprovacaoDiretoria.condicoes) && (
+                    <div className="p-4 bg-amber-50 dark:bg-amber-950/40 rounded-2xl border border-amber-300 dark:border-amber-800 text-amber-950 dark:text-amber-100 space-y-1">
+                      <strong className="block text-xs uppercase font-extrabold flex items-center gap-1.5 text-amber-800 dark:text-amber-300">
+                        <AlertTriangle className="w-4 h-4 text-amber-600" />
+                        <span>Condições e Exigências Fixadas pela Diretoria:</span>
+                      </strong>
+                      <p className="text-xs leading-relaxed font-medium bg-white/70 dark:bg-slate-900/70 p-3 rounded-xl border border-amber-200 dark:border-amber-800">
+                        {lead.aprovacaoDiretoria.condicoesAprovacao || lead.aprovacaoDiretoria.condicoes}
+                      </p>
+                    </div>
+                  )}
+
+                  {/* Counter Proposal Card if any */}
+                  {lead.aprovacaoDiretoria.contrapropostaDetalhes && (
+                    <div className="p-4 bg-blue-50 dark:bg-blue-950/40 rounded-2xl border border-blue-300 dark:border-blue-800 text-blue-950 dark:text-blue-100 space-y-2">
+                      <strong className="block text-xs uppercase font-extrabold flex items-center gap-1.5 text-blue-800 dark:text-blue-300">
+                        <Sliders className="w-4 h-4 text-blue-600" />
+                        <span>Termos da Contraproposta Comercial:</span>
+                      </strong>
+                      <div className="grid grid-cols-2 gap-3 bg-white/70 dark:bg-slate-900/70 p-3 rounded-xl border border-blue-200 dark:border-blue-800 text-xs">
+                        <div>
+                          <span className="text-slate-500 block text-[10px]">Novo Valor Final Proposto:</span>
+                          <span className="font-bold text-blue-700 dark:text-blue-300 text-sm">
+                            {formatCurrency(lead.aprovacaoDiretoria.contrapropostaDetalhes.novoValorFinal || 0)}
+                          </span>
+                        </div>
+                        <div>
+                          <span className="text-slate-500 block text-[10px]">Desconto Máximo Autorizado:</span>
+                          <span className="font-bold text-slate-800 dark:text-slate-200">
+                            {formatCurrency(lead.aprovacaoDiretoria.contrapropostaDetalhes.novoDesconto || 0)}
+                          </span>
+                        </div>
+                        {lead.aprovacaoDiretoria.contrapropostaDetalhes.novaEntradaMinima !== undefined && lead.aprovacaoDiretoria.contrapropostaDetalhes.novaEntradaMinima > 0 && (
+                          <div>
+                            <span className="text-slate-500 block text-[10px]">Entrada Mínima Exigida:</span>
+                            <span className="font-bold text-slate-800 dark:text-slate-200">
+                              {formatCurrency(lead.aprovacaoDiretoria.contrapropostaDetalhes.novaEntradaMinima)}
+                            </span>
+                          </div>
+                        )}
+                        {lead.aprovacaoDiretoria.contrapropostaDetalhes.novasParcelasQtd && (
+                          <div>
+                            <span className="text-slate-500 block text-[10px]">Parcelamento Construtora:</span>
+                            <span className="font-bold text-slate-800 dark:text-slate-200">
+                              {lead.aprovacaoDiretoria.contrapropostaDetalhes.novasParcelasQtd} parcelas
+                            </span>
+                          </div>
+                        )}
+                      </div>
+                      {lead.aprovacaoDiretoria.contrapropostaDetalhes.observacoes && (
+                        <p className="text-xs italic text-blue-900 dark:text-blue-200">
+                          {lead.aprovacaoDiretoria.contrapropostaDetalhes.observacoes}
+                        </p>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Parecer Text */}
+                  {(lead.aprovacaoDiretoria.parecerDiretoria || lead.aprovacaoDiretoria.parecer) && !lead.aprovacaoDiretoria.condicoesAprovacao && !lead.aprovacaoDiretoria.condicoes && (
+                    <div className="p-4 bg-slate-50 dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 space-y-1">
+                      <span className="font-bold text-slate-700 dark:text-slate-300 text-[11px] uppercase tracking-wide">
+                        Parecer Técnico da Diretoria:
+                      </span>
+                      <p className="italic text-slate-800 dark:text-slate-200 text-xs">
+                        &ldquo;{lead.aprovacaoDiretoria.parecerDiretoria || lead.aprovacaoDiretoria.parecer}&rdquo;
+                      </p>
+                    </div>
+                  )}
+
+                  {/* Actions */}
+                  <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-3 border-t border-slate-200 dark:border-slate-800">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onClose();
+                        setActiveTab('aprovações');
+                      }}
+                      className="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 font-bold text-xs hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-1.5 transition-colors"
+                    >
+                      <ShieldCheck className="w-4 h-4 text-indigo-600" />
+                      <span>Abrir Painel Geral da Diretoria</span>
+                    </button>
+
+                    {lead.aprovacaoDiretoria.podeFecharVenda && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onClose();
+                          setActiveTab('gerador_contrato');
+                        }}
+                        className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold text-xs flex items-center gap-2 shadow-xs transition-colors"
+                      >
+                        <FileText className="w-4 h-4" />
+                        <span>Avançar para Fechamento & Emitir Contrato</span>
+                        <ArrowRight className="w-4 h-4" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ) : (
+                <div className="p-12 text-center bg-slate-50 dark:bg-slate-800/60 rounded-3xl border border-dashed border-slate-200 dark:border-slate-700 space-y-3">
+                  <div className="w-12 h-12 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-400 flex items-center justify-center mx-auto">
+                    <ShieldCheck className="w-6 h-6" />
+                  </div>
+                  <h4 className="font-bold text-slate-800 dark:text-slate-200">Nenhum Pedido de Aprovação Registrado</h4>
+                  <p className="text-xs text-slate-500 max-w-sm mx-auto">
+                    Quando o corretor submeter uma proposta que necessite de autorização de desconto ou condições especiais no Simulador, ela aparecerá aqui com o protocolo oficial.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (lead.unidadeInteresseId) {
+                        const u = units.find((x) => x.id === lead.unidadeInteresseId);
+                        if (u) setSelectedUnitForSimulator(u);
+                      }
+                      onClose();
+                      setActiveTab('simulador');
+                    }}
+                    className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl inline-flex items-center gap-1.5 shadow-2xs"
+                  >
+                    <Calculator className="w-4 h-4" />
+                    <span>Fazer Simulação & Pedir Aprovação</span>
+                  </button>
+                </div>
+              )}
+
+              {/* Histórico Anterior */}
+              {(lead.historicoAprovacoesDiretoria || []).length > 0 && (
+                <div className="space-y-3 pt-4 border-t border-slate-200 dark:border-slate-700">
+                  <h4 className="font-bold text-slate-800 dark:text-slate-200 text-xs flex items-center gap-1.5 uppercase tracking-wide">
+                    <History className="w-3.5 h-3.5 text-indigo-600" />
+                    <span>Histórico de Pareceres da Diretoria ({lead.historicoAprovacoesDiretoria?.length})</span>
+                  </h4>
+                  <div className="space-y-2">
+                    {lead.historicoAprovacoesDiretoria?.map((h, i) => (
+                      <div key={h.id || i} className="p-3 bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 text-xs space-y-1.5">
+                        <div className="flex items-center justify-between">
+                          <span className="font-mono font-bold text-indigo-600 dark:text-indigo-400 text-[11px]">
+                            {h.numeroAprovacao || 'Sem Protocolo'}
+                          </span>
+                          <span className="text-[10px] text-slate-400">{h.dataDecisao || h.dataSolicitacao || h.data || 'Registrado'}</span>
+                        </div>
+                        <div className="flex items-center justify-between text-[11px]">
+                          <span>Status: <strong className="uppercase">{(h.status || 'pendente').replace('_', ' ')}</strong></span>
+                          <span>Autorizado: <strong>{formatCurrency(h.valorAprovado || 0)}</strong></span>
+                        </div>
+                        {h.parecer && <p className="text-slate-600 dark:text-slate-300 italic text-[11px]">&ldquo;{h.parecer}&rdquo;</p>}
+                        {h.condicoes && <p className="text-amber-800 dark:text-amber-300 text-[11px]">Exigências: {h.condicoes}</p>}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* TAB 4: DOCUMENTAÇÃO & PASTA DE ARQUIVOS CEF */}
           {activeSubTab === 'documentos' && (
             <div className="space-y-4 text-xs">
               <div className="bg-emerald-50 dark:bg-slate-800 p-4 rounded-xl border border-emerald-200 dark:border-slate-700 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
